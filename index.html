@@ -566,8 +566,19 @@ function inboxAsTasks(){
   var known={}; doc.tasks.forEach(function(t){known[t.id]=1});
   return (inbox.items||[]).filter(function(it){return !known[it.id]});
 }
+// 毎朝の処理が新しいタスクを並べ替えの後ろに足してしまう朝があるため、
+// 表示する側でも 今日 → 要確認 → 継続 → 格納 の順に整えておく（保険）。
+// sort は並びが変わらない決まりなので、同じ group の中の順番（自分の番／相手の番など）はそのまま。
+function byGroup(a,b){
+  var r={today:0,check:1,open:2,later:3};
+  var x=r[a.group], y=r[b.group];
+  if(x===undefined) x=2;
+  if(y===undefined) y=2;
+  return x-y;
+}
 function allTasks(){
   var base=(doc&&doc.tasks)?doc.tasks.slice():[];
+  base.sort(byGroup);
   var add=inboxAsTasks().map(function(it){
     return {id:it.id,no:it.no||"新",client:it.client||"自分メモ",title:it.title,
             detail:it.detail||"",group:it.group||"open",due_label:it.due_label||"",manual:true};
